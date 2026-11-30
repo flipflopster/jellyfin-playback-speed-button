@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Playback Speed Step</title>
+</head>
+<body>
+    <div id="PlaybackSpeedStepConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="PlaybackSpeedStepConfigForm">
+                    <div class="verticalSection">
+                        <h2 class="sectionTitle">Playback Speed Step</h2>
+                        <p>Adds slow-down and speed-up buttons to the video player controls. After saving, reload the app (or press F5) on each device to pick up the new settings.</p>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="pssStepSize">Step size</label>
+                        <input id="pssStepSize" name="StepSize" type="number" is="emby-input" min="0.01" max="1" step="0.01" required />
+                        <div class="fieldDescription">How much each button press changes the speed (default 0.05).</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="pssMinimumRate">Slowest speed</label>
+                        <input id="pssMinimumRate" name="MinimumRate" type="number" is="emby-input" min="0.1" max="16" step="0.05" required />
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="pssMaximumRate">Fastest speed</label>
+                        <input id="pssMaximumRate" name="MaximumRate" type="number" is="emby-input" min="0.1" max="16" step="0.05" required />
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="pssShowSpeedLabel" name="ShowSpeedLabel" type="checkbox" is="emby-checkbox" />
+                            <span>Show the current speed between the buttons</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Clicking the speed resets it to 1&times;.</div>
+                    </div>
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                var pluginId = '1626cd7d-62aa-42e2-9669-36e735614a52';
+                var page = document.querySelector('#PlaybackSpeedStepConfigPage');
+
+                page.addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        page.querySelector('#pssStepSize').value = config.StepSize;
+                        page.querySelector('#pssMinimumRate').value = config.MinimumRate;
+                        page.querySelector('#pssMaximumRate').value = config.MaximumRate;
+                        page.querySelector('#pssShowSpeedLabel').checked = config.ShowSpeedLabel;
+                        Dashboard.hideLoadingMsg();
+                    });
+                });
+
+                page.querySelector('#PlaybackSpeedStepConfigForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        config.StepSize = parseFloat(page.querySelector('#pssStepSize').value);
+                        config.MinimumRate = parseFloat(page.querySelector('#pssMinimumRate').value);
+                        config.MaximumRate = parseFloat(page.querySelector('#pssMaximumRate').value);
+                        config.ShowSpeedLabel = page.querySelector('#pssShowSpeedLabel').checked;
+                        ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                        });
+                    });
+                    return false;
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

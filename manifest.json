@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "1626cd7d-62aa-42e2-9669-36e735614a52",
+    "name": "Playback Speed Step",
+    "description": "Adds slow-down and speed-up buttons to the video player that change playback speed in small steps (0.05 by default), with the current speed shown between them. Works in the web client, Jellyfin Media Player / Jellyfin Desktop, Jellium and the Android app's web player.",
+    "overview": "Fine-grained playback speed buttons (\u00b10.05)",
+    "owner": "flipflopster",
+    "category": "General",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "-0.05 / +0.05 playback speed buttons and a speed readout (click to reset) in the video player.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/flipflopster/jellyfin-playback-speed-button/main/dist/playback-speed-step_1.0.0.0.zip",
+        "checksum": "bd89e4bb41ea0c31874a344cc28ad263",
+        "timestamp": "2026-11-30T00:00:00Z"
+      }
+    ]
+  }
+]

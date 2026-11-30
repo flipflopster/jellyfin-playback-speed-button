@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Writes manifest.json (a Jellyfin plugin repository) for dist/*.zip.
+# Usage: ./make-manifest.sh <github-owner> <repo> [branch]
+set -euo pipefail
+cd "$(dirname "$0")"
+owner="$1"; repo="$2"; branch="${3:-main}"
+base="https://raw.githubusercontent.com/$owner/$repo/$branch"
+python3 - "$base" "$owner" <<'PY'
+import hashlib, json, pathlib, re, sys
+base, owner = sys.argv[1], sys.argv[2]
+versions = []
+for z in sorted(pathlib.Path("dist").glob("playback-speed-step_*.zip"), reverse=True):
+    ver = re.search(r"_(\d+\.\d+\.\d+\.\d+)\.zip$", z.name).group(1)
+    versions.append({
+        "version": ver,
+        "changelog": "-0.05 / +0.05 playback speed buttons and a speed readout (click to reset) in the video player.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": f"{base}/dist/{z.name}",
+        "checksum": hashlib.md5(z.read_bytes()).hexdigest(),
+        "timestamp": "2026-11-30T00:00:00Z",
+    })
+manifest = [{
+    "guid": "1626cd7d-62aa-42e2-9669-36e735614a52",
+    "name": "Playback Speed Step",
+    "description": "Adds slow-down and speed-up buttons to the video player that change playback speed in small steps (0.05 by default), with the current speed shown between them. Works in the web client, Jellyfin Media Player / Jellyfin Desktop, Jellium and the Android app's web player.",
+    "overview": "Fine-grained playback speed buttons (±0.05)",
+    "owner": owner,
+    "category": "General",
+    "versions": versions,
+}]
+pathlib.Path("manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+print(json.dumps(manifest, indent=2))
+PY
