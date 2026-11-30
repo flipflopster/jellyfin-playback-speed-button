@@ -18,4 +18,10 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether the current speed is shown between the buttons.</summary>
     public bool ShowSpeedLabel { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets where the buttons go: "TopRight" (player header, replacing SyncPlay and Cast while
+    /// a video plays) or "ControlBar" (bottom control bar).
+    /// </summary>
+    public string ButtonPosition { get; set; } = "TopRight";
 }

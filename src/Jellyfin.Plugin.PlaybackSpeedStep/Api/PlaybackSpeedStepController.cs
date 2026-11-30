@@ -36,13 +36,16 @@ public class PlaybackSpeedStepController : ControllerBase
             (min, max) = (0.25, 4.0);
         }
 
+        var position = string.Equals(config.ButtonPosition, "ControlBar", StringComparison.OrdinalIgnoreCase) ? "bar" : "top";
+
         var settings = string.Format(
             CultureInfo.InvariantCulture,
-            "window.__playbackSpeedStepConfig={{step:{0},min:{1},max:{2},showLabel:{3}}};\n",
+            "window.__playbackSpeedStepConfig={{step:{0},min:{1},max:{2},showLabel:{3},position:'{4}'}};\n",
             step,
             min,
             max,
-            config.ShowSpeedLabel ? "true" : "false");
+            config.ShowSpeedLabel ? "true" : "false",
+            position);
 
         Response.Headers.CacheControl = "no-cache";
         return Content(settings + ScriptSource.Value, "application/javascript; charset=utf-8");

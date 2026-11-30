@@ -5,13 +5,21 @@
     <title>Playback Speed Step</title>
 </head>
 <body>
-    <div id="PlaybackSpeedStepConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div id="PlaybackSpeedStepConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
         <div data-role="content">
             <div class="content-primary">
                 <form id="PlaybackSpeedStepConfigForm">
                     <div class="verticalSection">
                         <h2 class="sectionTitle">Playback Speed Step</h2>
                         <p>Adds slow-down and speed-up buttons to the video player controls. After saving, reload the app (or press F5) on each device to pick up the new settings.</p>
+                    </div>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="pssButtonPosition">Button position</label>
+                        <select is="emby-select" id="pssButtonPosition" name="ButtonPosition" class="emby-select-withcolor emby-select">
+                            <option value="TopRight">Top right of the player (replaces SyncPlay and Cast there)</option>
+                            <option value="ControlBar">Bottom control bar</option>
+                        </select>
+                        <div class="fieldDescription">SyncPlay and Cast stay available everywhere else in Jellyfin.</div>
                     </div>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="pssStepSize">Step size</label>
@@ -53,6 +61,7 @@
                         page.querySelector('#pssMinimumRate').value = config.MinimumRate;
                         page.querySelector('#pssMaximumRate').value = config.MaximumRate;
                         page.querySelector('#pssShowSpeedLabel').checked = config.ShowSpeedLabel;
+                        page.querySelector('#pssButtonPosition').value = config.ButtonPosition || 'TopRight';
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -65,6 +74,7 @@
                         config.MinimumRate = parseFloat(page.querySelector('#pssMinimumRate').value);
                         config.MaximumRate = parseFloat(page.querySelector('#pssMaximumRate').value);
                         config.ShowSpeedLabel = page.querySelector('#pssShowSpeedLabel').checked;
+                        config.ButtonPosition = page.querySelector('#pssButtonPosition').value;
                         ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);
                         });

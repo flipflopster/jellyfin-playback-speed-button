@@ -1,7 +1,8 @@
 /*
  * Playback Speed Step — client script.
  * Adds "slow down" / "speed up" buttons (and a speed readout that resets to 1x when clicked)
- * to the jellyfin-web video player controls. Served by the Playback Speed Step server plugin.
+ * to the jellyfin-web video player: in the top-right of the player header, in place of the SyncPlay
+ * and Cast buttons (default), or in the bottom control bar. Served by the Playback Speed Step server plugin.
  *
  * Speed changes go through jellyfin-web's own playbackManager, so they work with whichever
  * player is active: the HTML5 player (browsers, Android app) or the mpv players used by
@@ -18,7 +19,7 @@
 
     var TAG = '[PlaybackSpeedStep]';
     var GROUP_CLASS = 'pssGroup';
-    var cfg = Object.assign({ step: 0.05, min: 0.25, max: 4, showLabel: true }, window.__playbackSpeedStepConfig || {});
+    var cfg = Object.assign({ step: 0.05, min: 0.25, max: 4, showLabel: true, position: 'top' }, window.__playbackSpeedStepConfig || {});
 
     // ---------------------------------------------------------------------------------------------
     // Locate jellyfin-web's playbackManager. It isn't exposed as a global, so look it up in the
@@ -199,31 +200,53 @@
         return String(Math.round(step * 1000) / 1000);
     }
 
-    function makeIconButton(icon, title, onClick) {
+    // The header sits outside the player view, so taps there don't reset the player's
+    // "hide controls" timer on touch screens. Two small synthetic mouse moves do.
+    var nudge = 0;
+    function keepControlsVisible() {
+        for (var i = 0; i < 2; i++) {
+            nudge = (nudge + 1) % 2;
+            try {
+                document.dispatchEvent(new PointerEvent('pointermove', {
+                    pointerType: 'mouse',
+                    clientX: nudge ? 40 : 1,
+                    clientY: nudge ? 40 : 1,
+                    bubbles: true
+                }));
+            } catch (e) {
+                return;
+            }
+        }
+    }
+
+    function makeIconButton(icon, title, inHeader, onClick) {
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'paper-icon-button-light autoSize pssButton';
         button.title = title;
         button.setAttribute('aria-label', title);
         var span = document.createElement('span');
-        span.className = 'xlargePaperIconButton material-icons ' + icon;
+        span.className = (inHeader ? '' : 'xlargePaperIconButton ') + 'material-icons ' + icon;
         span.setAttribute('aria-hidden', 'true');
         button.appendChild(span);
         button.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
             onClick();
+            if (inHeader) {
+                keepControlsVisible();
+            }
         });
         return button;
     }
 
-    function buildGroup() {
+    function buildGroup(inHeader) {
         var group = document.createElement('div');
-        group.className = GROUP_CLASS;
+        group.className = GROUP_CLASS + (inHeader ? ' pssInHeader' : ' pssInBar');
         group.setAttribute('dir', 'ltr');
 
         var step = formatStep(cfg.step);
-        group.appendChild(makeIconButton('remove', 'Slow down (−' + step + ')', function () {
+        group.appendChild(makeIconButton('remove', 'Slow down (−' + step + ')', inHeader, function () {
             changeBy(-1);
         }));
 
@@ -237,10 +260,13 @@
             e.preventDefault();
             e.stopPropagation();
             setRate(1);
+            if (inHeader) {
+                keepControlsVisible();
+            }
         });
         group.appendChild(label);
 
-        group.appendChild(makeIconButton('add', 'Speed up (+' + step + ')', function () {
+        group.appendChild(makeIconButton('add', 'Speed up (+' + step + ')', inHeader, function () {
             changeBy(1);
         }));
 
@@ -263,14 +289,56 @@
         }
     }
 
+    // Where the top-right buttons of the video player header live.
+    //  * Classic layout: the app's shared header gets the 'osdHeader' class while a video plays;
+    //    SyncPlay and Cast are .headerSyncButton / .headerCastButton inside .headerRight.
+    //  * Modern layout: the video page renders its own header (.osdHeader) with a MUI toolbar
+    //    (.videoOsd-appBar) whose last child holds the SyncPlay and Cast buttons.
+    function findHeaderHost() {
+        var header = document.querySelector('.skinHeader.osdHeader');
+        if (!header) {
+            return null;
+        }
+        var classic = header.querySelector('.headerRight');
+        if (classic) {
+            return { host: classic, modern: false };
+        }
+        var toolbar = header.querySelector('.videoOsd-appBar');
+        if (toolbar && toolbar.lastElementChild) {
+            return { host: toolbar.lastElementChild, modern: true };
+        }
+        return null;
+    }
+
     function ensureButtons() {
+        var inHeader = false;
+        if (cfg.position !== 'bar') {
+            var found = findHeaderHost();
+            if (found) {
+                if (!found.host.querySelector('.' + GROUP_CLASS)) {
+                    if (found.modern) {
+                        found.host.classList.add('pssHeaderHost');
+                    }
+                    found.host.insertBefore(buildGroup(true), found.host.firstChild);
+                }
+                inHeader = true;
+            }
+        }
+
         var rows = document.querySelectorAll('.videoOsdBottom .buttons');
         for (var i = 0; i < rows.length; i++) {
             var row = rows[i];
-            if (row.querySelector('.' + GROUP_CLASS)) {
+            var existing = row.querySelector('.' + GROUP_CLASS);
+            if (inHeader) {
+                if (existing) {
+                    existing.parentNode.removeChild(existing);
+                }
                 continue;
             }
-            var group = buildGroup();
+            if (existing) {
+                continue;
+            }
+            var group = buildGroup(false);
             var anchor = row.querySelector('.osdTimeText');
             if (anchor && anchor.parentNode === row) {
                 row.insertBefore(group, anchor);
@@ -281,16 +349,28 @@
     }
 
     function addStyles() {
-        var style = document.createElement('style');
-        style.setAttribute('data-plugin', 'PlaybackSpeedStep');
-        style.textContent = [
+        var rules = [
             '.pssGroup{display:inline-flex;align-items:center;flex-shrink:0;}',
             '.pssGroup.hide{display:none!important;}',
             '.pssGroup .pssLabel{background:transparent;border:0;color:inherit;font:inherit;font-size:.95em;',
             'font-variant-numeric:tabular-nums;min-width:3.4em;padding:.3em .1em;cursor:pointer;text-align:center;',
             'user-select:none;-webkit-tap-highlight-color:transparent;}',
-            '.pssGroup .pssLabel.hide{display:none!important;}'
-        ].join('');
+            '.pssGroup .pssLabel.hide{display:none!important;}',
+            // header placement: only shown while a video plays, in place of SyncPlay and Cast
+            '.skinHeader:not(.osdHeader) .pssGroup{display:none!important;}',
+            '.pssGroup.pssInHeader{color:inherit;margin:0 .25em;}',
+            '.pssGroup.pssInHeader .pssButton{color:inherit;}',
+            '.pssGroup.pssInHeader .pssLabel{font-size:1.05em;}'
+        ];
+        if (cfg.position !== 'bar') {
+            rules.push(
+                '.skinHeader.osdHeader .headerSyncButton,.skinHeader.osdHeader .headerCastButton{display:none!important;}',
+                '.skinHeader.osdHeader .pssHeaderHost>:not(.pssGroup){display:none!important;}'
+            );
+        }
+        var style = document.createElement('style');
+        style.setAttribute('data-plugin', 'PlaybackSpeedStep');
+        style.textContent = rules.join('');
         (document.head || document.documentElement).appendChild(style);
     }
 
