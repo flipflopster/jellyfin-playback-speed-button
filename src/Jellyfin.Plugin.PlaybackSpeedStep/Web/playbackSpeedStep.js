@@ -294,18 +294,24 @@
     //    SyncPlay and Cast are .headerSyncButton / .headerCastButton inside .headerRight.
     //  * Modern layout: the video page renders its own header (.osdHeader) with a MUI toolbar
     //    (.videoOsd-appBar) whose last child holds the SyncPlay and Cast buttons.
+    //  Both can be in the page at once (the classic one hidden), so only a rendered header counts.
+    function isRendered(el) {
+        return el.getClientRects().length > 0;
+    }
+
     function findHeaderHost() {
-        var header = document.querySelector('.skinHeader.osdHeader');
-        if (!header) {
-            return null;
+        var toolbars = document.querySelectorAll('.osdHeader .videoOsd-appBar');
+        for (var i = 0; i < toolbars.length; i++) {
+            if (isRendered(toolbars[i]) && toolbars[i].lastElementChild) {
+                return { host: toolbars[i].lastElementChild, modern: true };
+            }
         }
-        var classic = header.querySelector('.headerRight');
-        if (classic) {
-            return { host: classic, modern: false };
-        }
-        var toolbar = header.querySelector('.videoOsd-appBar');
-        if (toolbar && toolbar.lastElementChild) {
-            return { host: toolbar.lastElementChild, modern: true };
+        var headers = document.querySelectorAll('.skinHeader.osdHeader');
+        for (var j = 0; j < headers.length; j++) {
+            var classic = headers[j].querySelector('.headerRight');
+            if (classic && isRendered(headers[j])) {
+                return { host: classic, modern: false };
+            }
         }
         return null;
     }
