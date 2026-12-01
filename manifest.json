@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.1.0.0",
+        "changelog": "Speed buttons now sit in the top right of the player, in place of SyncPlay and Cast (setting: Button position).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/flipflopster/jellyfin-playback-speed-button/main/dist/playback-speed-step_1.1.0.0.zip",
+        "checksum": "f355207bf29de8b8bd3a3c85a2b7bed2",
+        "timestamp": "2026-11-30T19:00:00Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "-0.05 / +0.05 playback speed buttons and a speed readout (click to reset) in the video player.",
         "targetAbi": "12.0.0.0",

@@ -8,16 +8,20 @@ base="https://raw.githubusercontent.com/$owner/$repo/$branch"
 python3 - "$base" "$owner" <<'PY'
 import hashlib, json, pathlib, re, sys
 base, owner = sys.argv[1], sys.argv[2]
+changelogs = {
+    "1.0.0.0": "-0.05 / +0.05 playback speed buttons and a speed readout (click to reset) in the video player.",
+    "1.1.0.0": "Speed buttons now sit in the top right of the player, in place of SyncPlay and Cast (setting: Button position).",
+}
 versions = []
 for z in sorted(pathlib.Path("dist").glob("playback-speed-step_*.zip"), reverse=True):
     ver = re.search(r"_(\d+\.\d+\.\d+\.\d+)\.zip$", z.name).group(1)
     versions.append({
         "version": ver,
-        "changelog": "-0.05 / +0.05 playback speed buttons and a speed readout (click to reset) in the video player.",
+        "changelog": changelogs.get(ver, ""),
         "targetAbi": "12.0.0.0",
         "sourceUrl": f"{base}/dist/{z.name}",
         "checksum": hashlib.md5(z.read_bytes()).hexdigest(),
-        "timestamp": "2026-11-30T00:00:00Z",
+        "timestamp": {"1.0.0.0": "2026-11-30T00:00:00Z"}.get(ver, "2026-11-30T19:00:00Z"),
     })
 manifest = [{
     "guid": "1626cd7d-62aa-42e2-9669-36e735614a52",

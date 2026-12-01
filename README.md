@@ -1,11 +1,14 @@
 # Playback Speed Step for Jellyfin
 
-A Jellyfin **12.0** plugin that adds two buttons to the video player controls. They change the playback
+A Jellyfin **12.0** plugin that adds two buttons to the video player. They change the playback
 speed in small steps (**−0.05 / +0.05** by default), and the current speed is shown between them.
 Click the speed readout to go back to 1×.
 
+By default the buttons sit in the top-right corner of the player, in place of the SyncPlay and Cast
+buttons (those stay available everywhere else in Jellyfin). They can also go in the bottom control bar.
+
 ```
- ⏪  ⏯  ⏩   [ − ]  1.05×  [ + ]        …  ⚙  ⛶
+ ←  Show - S1:E3 - Episode title                         [ − ]  1.05×  [ + ]
 ```
 
 ## Install
@@ -19,7 +22,7 @@ Click the speed readout to go back to 1×.
 2. Open the **Catalog**, find **Playback Speed Step** and install it.
 3. Restart Jellyfin, then reload the web UI / restart your apps.
 
-Settings (step size, slowest and fastest speed, show/hide the speed readout) are under
+Settings (button position, step size, slowest and fastest speed, show/hide the speed readout) are under
 **Dashboard → Plugins → Playback Speed Step**.
 
 ## Where it works

@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
-version="1.0.0.0"
+version="1.1.0.0"
+changelog="Speed buttons now sit in the top right of the player, in place of SyncPlay and Cast (setting: Button position)."
 
 bash refstubs/build-stubs.sh
 dotnet build src/Jellyfin.Plugin.PlaybackSpeedStep -c Release -nologo -p:AssemblyVersion="$version" -p:FileVersion="$version"
@@ -16,7 +17,7 @@ if [ ! -f "$out/meta.json" ]; then
   cat > "$out/meta.json" <<EOF
 {
   "category": "General",
-  "changelog": "First release: -0.05 / +0.05 speed buttons and a speed readout (click to reset) in the video player.",
+  "changelog": "$changelog",
   "description": "Adds slow-down and speed-up buttons to the video player that change playback speed in small steps (0.05 by default).",
   "guid": "1626cd7d-62aa-42e2-9669-36e735614a52",
   "name": "Playback Speed Step",
