@@ -11,6 +11,7 @@ base, owner = sys.argv[1], sys.argv[2]
 changelogs = {
     "1.0.0.0": "-0.05 / +0.05 playback speed buttons and a speed readout (click to reset) in the video player.",
     "1.1.0.0": "Speed buttons now sit in the top right of the player, in place of SyncPlay and Cast (setting: Button position).",
+    "1.2.0.0": "Web player: speeds other than 1x now keep voices at normal pitch with Signalsmith Stretch instead of the browser's built-in method, which could warble. Not used at 1x, on iPhone/iPad, or in mpv-based apps.",
 }
 versions = []
 for z in sorted(pathlib.Path("dist").glob("playback-speed-step_*.zip"), reverse=True):
@@ -21,7 +22,7 @@ for z in sorted(pathlib.Path("dist").glob("playback-speed-step_*.zip"), reverse=
         "targetAbi": "12.0.0.0",
         "sourceUrl": f"{base}/dist/{z.name}",
         "checksum": hashlib.md5(z.read_bytes()).hexdigest(),
-        "timestamp": {"1.0.0.0": "2026-11-30T00:00:00Z"}.get(ver, "2026-11-30T19:00:00Z"),
+        "timestamp": {"1.0.0.0": "2026-11-30T00:00:00Z", "1.1.0.0": "2026-11-30T19:00:00Z"}.get(ver, "2026-12-19T21:00:00Z"),
     })
 manifest = [{
     "guid": "1626cd7d-62aa-42e2-9669-36e735614a52",

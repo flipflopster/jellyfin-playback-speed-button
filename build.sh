@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
-version="1.1.0.0"
-changelog="Speed buttons now sit in the top right of the player, in place of SyncPlay and Cast (setting: Button position)."
+version="1.2.0.0"
+changelog="Web player: speeds other than 1x now keep voices at normal pitch with Signalsmith Stretch instead of the browser's built-in method, which could warble (setting: Better audio at other speeds in the web player)."
 
 bash refstubs/build-stubs.sh
 dotnet build src/Jellyfin.Plugin.PlaybackSpeedStep -c Release -nologo -p:AssemblyVersion="$version" -p:FileVersion="$version"

@@ -43,6 +43,27 @@ Speed changes go through jellyfin-web's own `playbackManager`, so the built-in s
 buttons always agree, and the chosen speed is remembered for the rest of the session like the
 built-in menu does.
 
+## Audio quality at other speeds
+
+At any speed other than 1×, players keep voices at normal pitch by time-stretching the audio. The
+usual methods (Chromium's in browsers, mpv's scaletempo2 in the desktop apps; they're the same
+algorithm) can warble or briefly sound like a record slowing down.
+
+* **Web player** (browsers, the Android app's web player): the plugin plays the video faster without
+  the browser's pitch correction and shifts the pitch back with
+  [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) (MIT) in an AudioWorklet. It adds
+  about 70 ms of audio delay while active, and is bypassed at exactly 1×. Not used on iPhone/iPad.
+  Turn it off with **Better audio at other speeds in the web player** in the plugin settings.
+* **Jellyfin Media Player** (mpv): add this to `mpv.conf` (Windows: `%LOCALAPPDATA%\JellyfinMediaPlayer\mpv.conf`)
+  to use Rubber Band's high-quality engine whenever the speed isn't 1×:
+
+  ```ini
+  [playback-speed-rubberband]
+  profile-cond=speed ~= 1
+  profile-restore=copy
+  af-add=@pssrb:rubberband=engine=finer
+  ```
+
 ## How it works
 
 * `Web/ScriptInjectionMiddleware.cs` (added through an ASP.NET `IStartupFilter`) inserts

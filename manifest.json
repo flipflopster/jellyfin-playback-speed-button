@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.2.0.0",
+        "changelog": "Web player: speeds other than 1x now keep voices at normal pitch with Signalsmith Stretch instead of the browser's built-in method, which could warble. Not used at 1x, on iPhone/iPad, or in mpv-based apps.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/flipflopster/jellyfin-playback-speed-button/main/dist/playback-speed-step_1.2.0.0.zip",
+        "checksum": "e953c7a59403cccf26acce60d80529c2",
+        "timestamp": "2026-12-19T21:00:00Z"
+      },
+      {
         "version": "1.1.0.0",
         "changelog": "Speed buttons now sit in the top right of the player, in place of SyncPlay and Cast (setting: Button position).",
         "targetAbi": "12.0.0.0",
