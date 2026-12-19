@@ -137,6 +137,13 @@
             channelCountMode: 'explicit',
             channelInterpretation: 'speakers'
         });
+        // The node delays audio by its block length. 70 ms (default 120 ms) keeps lip-sync comfortably
+        // within what viewers notice, while still handling bass well.
+        try {
+            await node.configure({ blockMs: 70 });
+        } catch (e) {
+            /* keep the library default */
+        }
         node.start();
         // Only now take over the element's audio (once routed, it can't be undone for this element).
         var source = ctx.createMediaElementSource(video);
