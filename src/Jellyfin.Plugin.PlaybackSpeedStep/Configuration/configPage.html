@@ -41,6 +41,13 @@
                         </label>
                         <div class="fieldDescription checkboxFieldDescription">Clicking the speed resets it to 1&times;.</div>
                     </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="pssHqAudio" name="WebPlayerHighQualityAudio" type="checkbox" is="emby-checkbox" />
+                            <span>Better audio at other speeds in the web player</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Browsers and the Android app's web player: keeps voices at normal pitch with Signalsmith Stretch instead of the browser's built-in method, which can warble. Not used at 1&times;, on iPhone/iPad, or in Jellyfin Media Player and Jellium (they use mpv).</div>
+                    </div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span>Save</span>
@@ -62,6 +69,7 @@
                         page.querySelector('#pssMaximumRate').value = config.MaximumRate;
                         page.querySelector('#pssShowSpeedLabel').checked = config.ShowSpeedLabel;
                         page.querySelector('#pssButtonPosition').value = config.ButtonPosition || 'TopRight';
+                        page.querySelector('#pssHqAudio').checked = config.WebPlayerHighQualityAudio !== false;
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -75,6 +83,7 @@
                         config.MaximumRate = parseFloat(page.querySelector('#pssMaximumRate').value);
                         config.ShowSpeedLabel = page.querySelector('#pssShowSpeedLabel').checked;
                         config.ButtonPosition = page.querySelector('#pssButtonPosition').value;
+                        config.WebPlayerHighQualityAudio = page.querySelector('#pssHqAudio').checked;
                         ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);
                         });

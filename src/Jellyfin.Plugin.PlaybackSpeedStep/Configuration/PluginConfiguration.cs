@@ -24,4 +24,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// a video plays) or "ControlBar" (bottom control bar).
     /// </summary>
     public string ButtonPosition { get; set; } = "TopRight";
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the web player (browsers, the Android app's web player)
+    /// uses Signalsmith Stretch instead of the browser's own pitch correction at speeds other than 1x.
+    /// </summary>
+    public bool WebPlayerHighQualityAudio { get; set; } = true;
 }

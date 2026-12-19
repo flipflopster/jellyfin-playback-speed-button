@@ -15,7 +15,11 @@ namespace Jellyfin.Plugin.PlaybackSpeedStep.Api;
 [Route("PlaybackSpeedStep")]
 public class PlaybackSpeedStepController : ControllerBase
 {
-    private static readonly Lazy<string> ScriptSource = new(LoadScript);
+    private static readonly Lazy<string> ScriptSource = new(() => LoadResource("playbackSpeedStep.js"));
+
+    private static readonly Lazy<string> StretchSource = new(() =>
+        "/* Signalsmith Stretch 1.3.2 (https://signalsmith-audio.co.uk/code/stretch/), MIT License, Geraint Luff / Signalsmith Audio Ltd. */\n"
+        + LoadResource("SignalsmithStretch.js"));
 
     /// <summary>
     /// Gets the client script, with the current settings prepended.
@@ -40,15 +44,29 @@ public class PlaybackSpeedStepController : ControllerBase
 
         var settings = string.Format(
             CultureInfo.InvariantCulture,
-            "window.__playbackSpeedStepConfig={{step:{0},min:{1},max:{2},showLabel:{3},position:'{4}'}};\n",
+            "window.__playbackSpeedStepConfig={{step:{0},min:{1},max:{2},showLabel:{3},position:'{4}',hqAudio:{5}}};\n",
             step,
             min,
             max,
             config.ShowSpeedLabel ? "true" : "false",
-            position);
+            position,
+            config.WebPlayerHighQualityAudio ? "true" : "false");
 
         Response.Headers.CacheControl = "no-cache";
         return Content(settings + ScriptSource.Value, "application/javascript; charset=utf-8");
+    }
+
+    /// <summary>
+    /// Gets the Signalsmith Stretch library the client script loads for high-quality web-player audio.
+    /// </summary>
+    /// <returns>JavaScript.</returns>
+    [HttpGet("stretch.js")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ContentResult GetStretchLibrary()
+    {
+        Response.Headers.CacheControl = "public, max-age=604800";
+        return Content(StretchSource.Value, "application/javascript; charset=utf-8");
     }
 
     private static double Clamp(double value, double low, double high, double fallback)
@@ -61,10 +79,10 @@ public class PlaybackSpeedStepController : ControllerBase
         return Math.Min(high, Math.Max(low, value));
     }
 
-    private static string LoadScript()
+    private static string LoadResource(string fileName)
     {
         var assembly = typeof(PlaybackSpeedStepController).Assembly;
-        var name = typeof(Plugin).Namespace + ".Web.playbackSpeedStep.js";
+        var name = typeof(Plugin).Namespace + ".Web." + fileName;
         using var stream = assembly.GetManifestResourceStream(name)
             ?? throw new InvalidOperationException("Missing embedded resource " + name);
         using var reader = new StreamReader(stream);

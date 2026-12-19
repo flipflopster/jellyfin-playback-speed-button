@@ -19,7 +19,191 @@
 
     var TAG = '[PlaybackSpeedStep]';
     var GROUP_CLASS = 'pssGroup';
-    var cfg = Object.assign({ step: 0.05, min: 0.25, max: 4, showLabel: true, position: 'top' }, window.__playbackSpeedStepConfig || {});
+    var cfg = Object.assign({ step: 0.05, min: 0.25, max: 4, showLabel: true, position: 'top', hqAudio: true }, window.__playbackSpeedStepConfig || {});
+    var SCRIPT_SRC = (document.currentScript && document.currentScript.src) || '';
+    var VERSION = (SCRIPT_SRC.match(/[?&]v=([^&]+)/) || [])[1] || '1';
+
+    // ---------------------------------------------------------------------------------------------
+    // Better audio at other speeds in the HTML5 player (browsers, the Android app's web player).
+    // To keep voices at normal pitch, browsers use a simple time-domain stretcher (in Chromium it's
+    // the WSOLA algorithm mpv's scaletempo2 was ported from), which can warble or briefly sound like a
+    // record slowing down. Instead, the video plays faster *without* pitch correction and Signalsmith
+    // Stretch (MIT, WASM in an AudioWorklet) shifts the pitch back down. At exactly 1x it's bypassed.
+    // mpv-based players (Jellyfin Media Player, Jellium) have no <video> element and aren't affected.
+    // ---------------------------------------------------------------------------------------------
+    var hq = { ctx: null, lib: null, libFailed: false, elements: typeof WeakMap === 'function' ? new WeakMap() : null };
+
+    function isNormalRate(rate) {
+        return Math.abs(rate - 1) < 1e-6;
+    }
+
+    function hqAllowed(video) {
+        if (!cfg.hqAudio || hq.libFailed || !hq.elements || !SCRIPT_SRC) {
+            return false;
+        }
+        if (!(window.AudioContext && window.AudioWorkletNode && window.URL)) {
+            return false;
+        }
+        var ua = navigator.userAgent || '';
+        // WebKit (iPhone/iPad/Safari) breaks playbackRate once an element is routed through Web Audio.
+        if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+            return false;
+        }
+        if (/^((?!chrome|chromium|crios|android|edg|firefox|fxios).)*safari/i.test(ua)) {
+            return false;
+        }
+        // Web Audio only gets silence from cross-origin media, so only same-origin or MSE (blob:) sources.
+        var src = video.currentSrc || video.src || '';
+        if (!src) {
+            return false;
+        }
+        if (src.indexOf('blob:') === 0) {
+            return true;
+        }
+        try {
+            return new URL(src, location.href).origin === location.origin;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function loadStretchLibrary() {
+        if (!hq.lib) {
+            hq.lib = new Promise(function (resolve, reject) {
+                if (typeof window.SignalsmithStretch === 'function') {
+                    resolve(window.SignalsmithStretch);
+                    return;
+                }
+                var script = document.createElement('script');
+                script.src = new URL('stretch.js?v=' + encodeURIComponent(VERSION), SCRIPT_SRC).href;
+                script.onload = function () {
+                    if (typeof window.SignalsmithStretch === 'function') {
+                        resolve(window.SignalsmithStretch);
+                    } else {
+                        reject(new Error('stretch library did not load'));
+                    }
+                };
+                script.onerror = function () {
+                    reject(new Error('stretch library failed to download'));
+                };
+                (document.head || document.documentElement).appendChild(script);
+            });
+        }
+        return hq.lib;
+    }
+
+    function audioContext() {
+        if (!hq.ctx) {
+            hq.ctx = new AudioContext();
+            // Browsers suspend the context in some situations (e.g. the app goes to the background);
+            // while suspended, a routed video would be silent, so resume at the next chance.
+            var resume = function () {
+                if (hq.ctx && hq.ctx.state === 'suspended') {
+                    hq.ctx.resume().catch(function () {});
+                }
+            };
+            document.addEventListener('visibilitychange', resume);
+            document.addEventListener('pointerdown', resume, true);
+            document.addEventListener('keydown', resume, true);
+        }
+        return hq.ctx;
+    }
+
+    function setPreservesPitch(video, on) {
+        try { video.preservesPitch = on; } catch (e) { /* not supported */ }
+        try { video.mozPreservesPitch = on; } catch (e) { /* not supported */ }
+        try { video.webkitPreservesPitch = on; } catch (e) { /* not supported */ }
+    }
+
+    async function routeElement(video) {
+        var ctx = audioContext();
+        if (ctx.state !== 'running') {
+            try {
+                await ctx.resume();
+            } catch (e) {
+                /* ignored */
+            }
+        }
+        if (ctx.state !== 'running') {
+            // No user interaction yet: routing now would silence the video, so keep the browser's stretcher.
+            return null;
+        }
+        var Stretch = await loadStretchLibrary();
+        var node = await Stretch(ctx, {
+            numberOfInputs: 1,
+            numberOfOutputs: 1,
+            outputChannelCount: [2],
+            channelCount: 2,
+            channelCountMode: 'explicit',
+            channelInterpretation: 'speakers'
+        });
+        node.start();
+        // Only now take over the element's audio (once routed, it can't be undone for this element).
+        var source = ctx.createMediaElementSource(video);
+        source.connect(ctx.destination);
+        return { source: source, node: node, active: false };
+    }
+
+    function bypass(state) {
+        if (state && state.active) {
+            state.source.disconnect();
+            state.node.disconnect();
+            state.source.connect(hq.ctx.destination);
+            state.active = false;
+        }
+    }
+
+    function updateAudio(video) {
+        if (!video || !hq.elements) {
+            return;
+        }
+        var entry = hq.elements.get(video);
+        if (isNormalRate(video.playbackRate)) {
+            setPreservesPitch(video, true);
+            if (entry) {
+                entry.then(bypass);
+            }
+            return;
+        }
+        if (!entry) {
+            if (!hqAllowed(video)) {
+                return;
+            }
+            entry = routeElement(video).catch(function (e) {
+                console.warn(TAG, 'high-quality audio unavailable, using the browser\'s own:', e);
+                hq.libFailed = true;
+                return null;
+            });
+            hq.elements.set(video, entry);
+            entry.then(function (state) {
+                if (!state) {
+                    hq.elements.delete(video);
+                }
+            });
+        }
+        entry.then(function (state) {
+            var rate = video.playbackRate;
+            if (!state || isNormalRate(rate)) {
+                return;
+            }
+            state.node.schedule({ semitones: -12 * Math.log2(rate) });
+            if (!state.active) {
+                state.source.disconnect();
+                state.source.connect(state.node);
+                state.node.connect(hq.ctx.destination);
+                state.active = true;
+            }
+            setPreservesPitch(video, false);
+        });
+    }
+
+    // 'ratechange' doesn't bubble, so listen in the capture phase. This also catches speed changes
+    // from the built-in speed menu and the speed jellyfin-web restores for the next episode.
+    document.addEventListener('ratechange', function (e) {
+        if (e.target && e.target.tagName === 'VIDEO') {
+            updateAudio(e.target);
+        }
+    }, true);
 
     // ---------------------------------------------------------------------------------------------
     // Locate jellyfin-web's playbackManager. It isn't exposed as a global, so look it up in the
